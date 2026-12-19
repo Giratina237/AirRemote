@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,16 +33,18 @@ private fun StatefulCustomButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
+    val currentTouchDown by rememberUpdatedState(touchDown)
+    val currentTouchUp by rememberUpdatedState(touchUp)
 
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
             when (interaction) {
                 is PressInteraction.Press -> {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    touchDown()
+                    currentTouchDown()
                 }
-                is PressInteraction.Release -> touchUp()
-                is PressInteraction.Cancel -> touchUp()
+                is PressInteraction.Release -> currentTouchUp()
+                is PressInteraction.Cancel -> currentTouchUp()
             }
         }
     }

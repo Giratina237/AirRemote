@@ -314,7 +314,7 @@ class FireTvClient(
         clientToken: String,
         jsonBody: String?
     ): String = withContext(Dispatchers.IO) {
-        val body = (jsonBody ?: "").toRequestBody(JSON_MEDIA_TYPE)
+        val body = if (jsonBody != null) jsonBody.toRequestBody(JSON_MEDIA_TYPE) else ByteArray(0).toRequestBody(null)
         val request = Request.Builder()
             .url(url)
             .addHeader("x-api-key", apiKey)
