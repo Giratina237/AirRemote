@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -85,13 +86,15 @@ fun SurfaceButton(
     shape: Shape = RectangleShape,
     elevation: Dp = surfaceElevationMedium(),
     shadowElevation: Dp = surfaceElevationShadow(),
+    containerColor: Color? = null,
     content: @Composable () -> Unit
 ) {
     DefaultElevatedCard(
         modifier = modifier,
         shape = shape,
         elevation = elevation,
-        shadowElevation = shadowElevation
+        shadowElevation = shadowElevation,
+        containerColor = containerColor
     ) {
         CustomButton(
             touchDown = touchDown,

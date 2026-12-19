@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
@@ -20,13 +21,14 @@ fun DefaultElevatedCard(
     shape: Shape = RoundedCornerShape(dimensionResource(id = R.dimen.card_corner_radius)),
     elevation: Dp = surfaceElevationMedium(),
     shadowElevation: Dp = surfaceElevationShadow(),
+    containerColor: Color? = null,
     content: @Composable () -> Unit
 ) {
     ElevatedCard(
         modifier = modifier,
         shape = shape,
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
+            containerColor = containerColor ?: MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = shadowElevation

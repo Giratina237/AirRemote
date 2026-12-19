@@ -102,7 +102,11 @@ class BluetoothHidCore(
         override fun onConnectionStateChanged(device: BluetoothDevice?, state: Int) {
             super.onConnectionStateChanged(device, state)
             if (checkBluetoothConnectPermission(context)) {
-                _deviceHidConnectionState.value = DeviceHidConnectionState(state, device?.name ?: "")
+                _deviceHidConnectionState.value = DeviceHidConnectionState(
+                    state = state,
+                    deviceName = device?.name ?: "",
+                    deviceAddress = device?.address ?: ""
+                )
             }
         }
     }

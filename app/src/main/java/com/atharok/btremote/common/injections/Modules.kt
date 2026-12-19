@@ -13,6 +13,10 @@ import com.atharok.btremote.data.bluetooth.BluetoothLocalData
 import com.atharok.btremote.data.bluetooth.BluetoothScanner
 import com.atharok.btremote.data.bluetooth.BluetoothStatus
 import com.atharok.btremote.data.dataStore.SettingsDataStore
+import com.atharok.btremote.data.firetv.FireTvAudioRecorder
+import com.atharok.btremote.data.firetv.FireTvClient
+import com.atharok.btremote.data.firetv.FireTvDiscovery
+import com.atharok.btremote.data.firetv.FireTvVoiceRepositoryImpl
 import com.atharok.btremote.data.repositories.BluetoothRepositoryImpl
 import com.atharok.btremote.data.repositories.DataStoreRepositoryImpl
 import com.atharok.btremote.data.repositories.GyroscopeSensorRepositoryImpl
@@ -53,12 +57,14 @@ import com.atharok.btremote.domain.entities.remoteInput.keyboard.virtualKeyboard
 import com.atharok.btremote.domain.entities.remoteInput.keyboard.virtualKeyboard.UkrainianVirtualKeyboardLayout
 import com.atharok.btremote.domain.repositories.BluetoothRepository
 import com.atharok.btremote.domain.repositories.DataStoreRepository
+import com.atharok.btremote.domain.repositories.FireTvVoiceRepository
 import com.atharok.btremote.domain.repositories.GyroscopeSensorRepository
 import com.atharok.btremote.domain.usecases.AppScopeUseCase
 import com.atharok.btremote.domain.usecases.BluetoothActivationUseCase
 import com.atharok.btremote.domain.usecases.BluetoothHidServiceUseCase
 import com.atharok.btremote.domain.usecases.DeviceDiscoveryUseCase
 import com.atharok.btremote.domain.usecases.DeviceSelectionUseCase
+import com.atharok.btremote.domain.usecases.FireTvVoiceUseCase
 import com.atharok.btremote.domain.usecases.GyroscopeSensorUseCase
 import com.atharok.btremote.domain.usecases.RemoteUseCase
 import com.atharok.btremote.domain.usecases.SettingsUseCase
@@ -182,7 +188,8 @@ private val viewModelModule: Module = module {
 
     viewModel {
         RemoteViewModel(
-            useCase = get<RemoteUseCase>()
+            useCase = get<RemoteUseCase>(),
+            fireTvVoiceUseCase = get<FireTvVoiceUseCase>()
         )
     }
 }
@@ -239,6 +246,13 @@ private val useCaseModule: Module = module {
             dataStoreRepository = get<DataStoreRepository>()
         )
     }
+
+    single {
+        FireTvVoiceUseCase(
+            fireTvVoiceRepository = get<FireTvVoiceRepository>(),
+            dataStoreRepository = get<DataStoreRepository>()
+        )
+    }
 }
 
 private val repositoryModule: Module = module {
@@ -260,6 +274,14 @@ private val repositoryModule: Module = module {
     single<DataStoreRepository> {
         DataStoreRepositoryImpl(
             settingsDataStore = get<SettingsDataStore>()
+        )
+    }
+
+    single<FireTvVoiceRepository> {
+        FireTvVoiceRepositoryImpl(
+            client = get<FireTvClient>(),
+            recorder = get<FireTvAudioRecorder>(),
+            discovery = get<FireTvDiscovery>()
         )
     }
 }
@@ -305,4 +327,8 @@ private val dataModule: Module = module {
             context = androidContext()
         )
     }
+
+    single { FireTvClient() }
+    single { FireTvAudioRecorder() }
+    single { FireTvDiscovery(context = androidContext()) }
 }

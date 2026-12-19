@@ -2,12 +2,21 @@ package com.atharok.btremote.ui.screens
 
 import com.atharok.btremote.common.utils.MOUSE_REPORT_ID
 
+import android.Manifest
 import android.bluetooth.BluetoothHidDevice
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +31,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +65,7 @@ import com.atharok.btremote.common.utils.REMOTE_REPORT_ID
 import com.atharok.btremote.common.utils.getKeyboardLayout
 import com.atharok.btremote.domain.entities.DeviceHidConnectionState
 import com.atharok.btremote.domain.entities.RemoteNavigationEntity
+import com.atharok.btremote.domain.entities.firetv.FireTvVoiceState
 import com.atharok.btremote.domain.entities.remoteInput.MouseAction
 import com.atharok.btremote.domain.entities.remoteInput.RemoteButtonProperties
 import com.atharok.btremote.domain.entities.remoteInput.VolumePhysicalButtonAction
@@ -72,6 +86,7 @@ import com.atharok.btremote.ui.views.keyboard.AdvancedKeyboard
 import com.atharok.btremote.ui.views.keyboard.AdvancedKeyboardModalBottomSheet
 import com.atharok.btremote.ui.views.keyboard.VirtualKeyboardModalBottomSheet
 import com.atharok.btremote.ui.views.mouse.MousePadLayout
+import com.atharok.btremote.ui.views.remote.FireTvPairingDialog
 import com.atharok.btremote.ui.views.remote.MinimalistRemoteView
 import com.atharok.btremote.ui.views.remote.MoreButtonsDialog
 import com.atharok.btremote.ui.views.remote.RemoteView
@@ -113,6 +128,74 @@ fun RemoteScreen(
     // Help
     var isHelpBottomSheetVisible: Boolean by remember { mutableStateOf(false) }
 
+    // Fire TV Wi-Fi Alexa Voice
+    val fireTvConfigs by remoteViewModel.fireTvConfigsFlow.collectAsStateWithLifecycle(emptyMap())
+    val fireTvDeviceKey = bluetoothDeviceHidConnectionState.deviceAddress
+        .ifBlank { bluetoothDeviceHidConnectionState.deviceName.ifBlank { "default" } }
+    val fireTvConfig = fireTvConfigs[fireTvDeviceKey]
+    val voiceState by remoteViewModel.voiceState.collectAsStateWithLifecycle()
+    val pairingState by remoteViewModel.pairingState.collectAsStateWithLifecycle()
+    val discoveredFireTvDevices by remoteViewModel.discoveredFireTvDevices.collectAsStateWithLifecycle()
+    val isDiscoveringFireTv by remoteViewModel.isDiscoveringFireTv.collectAsStateWithLifecycle()
+    var isFireTvPairingVisible: Boolean by rememberSaveable { mutableStateOf(false) }
+    var startVoiceAfterPermission by remember { mutableStateOf(false) }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            if (startVoiceAfterPermission && fireTvConfig?.isPaired == true) {
+                remoteViewModel.startVoiceSession(fireTvConfig)
+            }
+        } else {
+            Toast.makeText(
+                context,
+                context.getString(R.string.fire_tv_mic_permission_required),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        startVoiceAfterPermission = false
+    }
+
+    fun triggerVoiceStart(): Boolean {
+        val config = fireTvConfig
+        if (config?.isPaired != true) {
+            isFireTvPairingVisible = true
+            return false
+        }
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            startVoiceAfterPermission = true
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return false
+        }
+        remoteViewModel.startVoiceSession(config)
+        return true
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                remoteViewModel.stopVoiceSession()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            remoteViewModel.stopVoiceSession()
+        }
+    }
+
+    LaunchedEffect(voiceState) {
+        val error = voiceState as? FireTvVoiceState.Error ?: return@LaunchedEffect
+        Toast.makeText(context, error.message, Toast.LENGTH_SHORT).show()
+        remoteViewModel.clearVoiceError()
+    }
+
     BackHandler(enabled = true, onBack = closeApp)
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -134,7 +217,16 @@ fun RemoteScreen(
                 isMoreButtonsVisible = isMoreButtonsVisible,
                 onMoreButtonsVisibleChanged = { isMoreButtonsVisible = it },
                 isHelpBottomSheetVisible = isHelpBottomSheetVisible,
-                onHelpBottomSheetVisibleChanged = { isHelpBottomSheetVisible = it }
+                onHelpBottomSheetVisibleChanged = { isHelpBottomSheetVisible = it },
+                voiceState = voiceState,
+                isFireTvWifiPaired = fireTvConfig?.isPaired == true,
+                onToggleVoice = {
+                    val active = voiceState is FireTvVoiceState.Connecting ||
+                        voiceState is FireTvVoiceState.Listening ||
+                        voiceState is FireTvVoiceState.Finishing
+                    if (active) remoteViewModel.stopVoiceSession() else triggerVoiceStart()
+                },
+                onOpenFireTvWifiSetup = { isFireTvPairingVisible = true }
             )
         },
         airMouseFullScreen = navigationToggle == NavigationToggle.MOUSE && remoteSettings.useGyroscope &&
@@ -162,6 +254,10 @@ fun RemoteScreen(
                 sendMouseOrientation = remoteViewModel.sendMouseOrientation,
                 recenterAirPointer = remoteViewModel.recenterAirPointer,
                 navigationToggle = navigationToggle,
+                voiceState = voiceState,
+                isFireTvWifiPaired = fireTvConfig?.isPaired == true,
+                onVoiceStart = { triggerVoiceStart() },
+                onVoiceStop = { remoteViewModel.stopVoiceSession() }
             )
         },
         overlayView = {
@@ -199,6 +295,21 @@ fun RemoteScreen(
                         sendRemoteKeyReport = remoteViewModel.sendRemoteReport,
                         sendKeyboardKeyReport = remoteViewModel.sendKeyboardReport,
                         onDismissRequest = { isMoreButtonsVisible = false }
+                    )
+                }
+                isFireTvPairingVisible -> {
+                    FireTvPairingDialog(
+                        currentConfig = fireTvConfig,
+                        discoveredDevices = discoveredFireTvDevices,
+                        isDiscovering = isDiscoveringFireTv,
+                        pairingState = pairingState,
+                        onStartDiscovery = { remoteViewModel.startFireTvDiscovery() },
+                        onStopDiscovery = { remoteViewModel.stopFireTvDiscovery() },
+                        onRequestPin = { host -> remoteViewModel.requestFireTvPin(host) },
+                        onVerifyPin = { host, pin -> remoteViewModel.verifyFireTvPin(fireTvDeviceKey, host, pin) },
+                        onUnpair = { remoteViewModel.unpairFireTv(fireTvDeviceKey) },
+                        onResetPairingState = { remoteViewModel.resetFireTvPairingState() },
+                        onDismissRequest = { isFireTvPairingVisible = false }
                     )
                 }
             }
@@ -461,7 +572,11 @@ private fun NavigationLayout(
     sendMouseTilt: (Float, Float) -> Unit,
     sendMouseOrientation: (Float, Float, Long, Float) -> Unit,
     recenterAirPointer: (Boolean) -> Unit,
-    navigationToggle: NavigationToggle
+    navigationToggle: NavigationToggle,
+    voiceState: FireTvVoiceState,
+    isFireTvWifiPaired: Boolean,
+    onVoiceStart: () -> Boolean,
+    onVoiceStop: () -> Unit
 ) {
     FadeAnimatedContent(targetState = navigationToggle) {
         when(it) {
@@ -488,6 +603,10 @@ private fun NavigationLayout(
                     sendMouseOrientation = sendMouseOrientation,
                     recenterAirPointer = recenterAirPointer,
                     sendRemoteKey = sendRemoteKeyReport,
+                    voiceState = voiceState,
+                    isFireTvWifiPaired = isFireTvWifiPaired,
+                    onVoiceStart = onVoiceStart,
+                    onVoiceStop = onVoiceStop,
                     modifier = Modifier
                 )
             }
@@ -566,8 +685,27 @@ private fun TopBarActions(
     isMoreButtonsVisible: Boolean,
     onMoreButtonsVisibleChanged: (Boolean) -> Unit,
     isHelpBottomSheetVisible: Boolean,
-    onHelpBottomSheetVisibleChanged: (Boolean) -> Unit
+    onHelpBottomSheetVisibleChanged: (Boolean) -> Unit,
+    voiceState: FireTvVoiceState,
+    isFireTvWifiPaired: Boolean,
+    onToggleVoice: () -> Unit,
+    onOpenFireTvWifiSetup: () -> Unit
 ) {
+    val isVoiceActive = voiceState is FireTvVoiceState.Connecting ||
+        voiceState is FireTvVoiceState.Listening ||
+        voiceState is FireTvVoiceState.Finishing
+
+    IconButton(onClick = onToggleVoice) {
+        Icon(
+            imageVector = if (isVoiceActive) AppIcons.Mic else AppIcons.MicNone,
+            contentDescription = stringResource(id = R.string.alexa_voice),
+            tint = when {
+                isVoiceActive -> MaterialTheme.colorScheme.primary
+                isFireTvWifiPaired -> MaterialTheme.colorScheme.onSurface
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
+    }
     FadeAnimatedContent(targetState = navigationToggle) {
         when (it) {
             NavigationToggle.MOUSE -> {
@@ -632,6 +770,16 @@ private fun TopBarActions(
             onClick = {
                 closeDropdownMenu()
                 onMoreButtonsVisibleChanged(!isMoreButtonsVisible)
+            }
+        )
+
+        // Fire TV Wi-Fi Voice
+        BasicDropdownMenuItem(
+            text = stringResource(id = R.string.fire_tv_wifi_setup),
+            icon = AppIcons.Wifi,
+            onClick = {
+                closeDropdownMenu()
+                onOpenFireTvWifiSetup()
             }
         )
 

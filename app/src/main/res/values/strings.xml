@@ -96,6 +96,22 @@
     <string name="disconnect">Disconnect</string>
     <string name="direction_arrows">Direction arrows</string>
     <string name="more_buttons">More Buttons</string>
+    <string name="alexa_voice">Alexa Voice</string>
+    <string name="alexa_listening">Listening…</string>
+    <string name="alexa_tap_to_stop">tap to stop</string>
+    <string name="alexa_hold_or_tap">hold or tap</string>
+    <string name="fire_tv_wifi_setup">Fire TV Wi-Fi Voice</string>
+    <string name="fire_tv_wifi_description">Pair with your Fire TV over Wi-Fi so the Voice button can stream audio to Alexa.</string>
+    <string name="fire_tv_ip_address">Fire TV IP address</string>
+    <string name="fire_tv_ip_hint">e.g. 192.168.1.42</string>
+    <string name="fire_tv_discovering">Searching Wi-Fi for Fire TVs…</string>
+    <string name="fire_tv_no_devices_found">No Fire TV found automatically — enter its IP address below.</string>
+    <string name="fire_tv_send_pin">Send PIN to TV</string>
+    <string name="fire_tv_pin_label">4-digit PIN shown on TV</string>
+    <string name="fire_tv_verify_pin">Pair</string>
+    <string name="fire_tv_paired_status">Paired with %1$s</string>
+    <string name="fire_tv_unpair">Unpair Wi-Fi</string>
+    <string name="fire_tv_mic_permission_required">Microphone permission is required for Alexa voice.</string>
 
     <!-- Widgets -->
     <string name="connect">Connect</string>
@@ -328,5 +344,10 @@
     <string name="kotlin_serialization_name" translatable="false">Kotlin Serialization</string>
     <string name="kotlin_serialization_id" translatable="false">org.jetbrains.kotlinx:kotlinx-serialization-json</string>
     <string name="kotlin_serialization_url" translatable="false">https://github.com/Kotlin/kotlinx.serialization</string>
+
+    <!-- OkHttp Library -->
+    <string name="okhttp_name" translatable="false">OkHttp</string>
+    <string name="okhttp_id" translatable="false">com.squareup.okhttp3:okhttp</string>
+    <string name="okhttp_url" translatable="false">https://github.com/square/okhttp</string>
 
 </resources>

@@ -44,6 +44,8 @@ import androidx.compose.material.icons.rounded.KeyboardDoubleArrowUp
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicNone
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Mouse
@@ -71,6 +73,7 @@ import androidx.compose.material.icons.rounded.Toys
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.Wifi
 import com.atharok.btremote.common.utils.icons.RoundPlayPause
 
 object AppIcons {
@@ -127,6 +130,9 @@ object AppIcons {
     val Controller get() = Icons.Rounded.ControlCamera
     val Gesture get() = Icons.Rounded.OpenWith
     val Disconnect get() = Icons.Rounded.LinkOff
+    val Mic get() = Icons.Rounded.Mic
+    val MicNone get() = Icons.Rounded.MicNone
+    val Wifi get() = Icons.Rounded.Wifi
 
     // ---- Bluetooth ----
 

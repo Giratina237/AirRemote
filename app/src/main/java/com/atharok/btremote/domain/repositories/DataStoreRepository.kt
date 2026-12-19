@@ -1,6 +1,7 @@
 package com.atharok.btremote.domain.repositories
 
 import com.atharok.btremote.domain.entities.RemoteNavigationEntity
+import com.atharok.btremote.domain.entities.firetv.FireTvDeviceConfig
 import com.atharok.btremote.domain.entities.remoteInput.VolumePhysicalButtonAction
 import com.atharok.btremote.domain.entities.remoteInput.keyboard.KeyboardLanguage
 import com.atharok.btremote.domain.entities.settings.AppearanceSettings
@@ -67,4 +68,8 @@ interface DataStoreRepository {
 
     fun hideBluetoothActivationButton(): Flow<Boolean>
     suspend fun saveHideBluetoothActivationButton(hide: Boolean)
+
+    val fireTvConfigsFlow: Flow<Map<String, FireTvDeviceConfig>>
+    suspend fun saveFireTvConfig(deviceKey: String, config: FireTvDeviceConfig)
+    suspend fun removeFireTvConfig(deviceKey: String)
 }

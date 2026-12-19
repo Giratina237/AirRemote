@@ -117,5 +117,14 @@ enum class ThirdLibrary(
         codeUrl = R.string.kotlin_serialization_url,
         license = R.string.apache_license_2_0,
         licenseUrl = R.string.apache_license_2_0_url
+    ),
+
+    OKHTTP(
+        title = R.string.okhttp_name,
+        id = R.string.okhttp_id,
+        codeHost = R.string.github,
+        codeUrl = R.string.okhttp_url,
+        license = R.string.apache_license_2_0,
+        licenseUrl = R.string.apache_license_2_0_url
     )
 }

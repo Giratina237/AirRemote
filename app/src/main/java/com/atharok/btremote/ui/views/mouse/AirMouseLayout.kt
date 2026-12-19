@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,7 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.atharok.btremote.R
+import com.atharok.btremote.common.utils.AppIcons
 import com.atharok.btremote.common.utils.REMOTE_INPUT_NONE
+import com.atharok.btremote.domain.entities.firetv.FireTvVoiceState
 import com.atharok.btremote.domain.entities.remoteInput.AirMouseTuning
 import com.atharok.btremote.domain.entities.remoteInput.MouseAction
 import com.atharok.btremote.domain.entities.remoteInput.RemoteButtonProperties
@@ -75,6 +79,10 @@ fun AirMouseLayout(
     setScrollMode: (Boolean) -> Unit,
     recenter: () -> Unit = {},
     sendRemoteKey: (ByteArray) -> Unit = {},
+    voiceState: FireTvVoiceState = FireTvVoiceState.Idle,
+    isFireTvWifiPaired: Boolean = false,
+    onVoiceStart: () -> Boolean = { false },
+    onVoiceStop: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -93,6 +101,12 @@ fun AirMouseLayout(
     val scrollDownAt = remember { longArrayOf(0L) }
     val ignoreScrollUp = remember { booleanArrayOf(false) }
     fun scroll(on: Boolean) { scrollOn = on; setScrollMode(on) }
+
+    val voiceDownAt = remember { longArrayOf(0L) }
+    val ignoreVoiceUp = remember { booleanArrayOf(false) }
+    val isVoiceActive = voiceState is FireTvVoiceState.Connecting ||
+        voiceState is FireTvVoiceState.Listening ||
+        voiceState is FireTvVoiceState.Finishing
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentSetScroll = rememberUpdatedState(setScrollMode)
@@ -168,6 +182,28 @@ fun AirMouseLayout(
                 hint = "scroll mode",
                 onDown = { tick(); setDpad(!dpad) },
                 onUp = {},
+                shape = shape,
+                modifier = Modifier.weight(1f).fillMaxHeight()
+            )
+            VoiceAirButton(
+                isVoiceActive = isVoiceActive,
+                isWifiPaired = isFireTvWifiPaired,
+                onDown = {
+                    tick()
+                    if (isVoiceActive) {
+                        ignoreVoiceUp[0] = true
+                        onVoiceStop()
+                    } else {
+                        val started = onVoiceStart()
+                        voiceDownAt[0] = System.currentTimeMillis()
+                        ignoreVoiceUp[0] = !started
+                    }
+                },
+                onUp = {
+                    if (!ignoreVoiceUp[0] && System.currentTimeMillis() - voiceDownAt[0] > HOLD_MS) {
+                        onVoiceStop()
+                    }
+                },
                 shape = shape,
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )
@@ -309,9 +345,16 @@ private fun AirButton(
     onDown: () -> Unit,
     onUp: () -> Unit,
     shape: RoundedCornerShape,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: Color? = null
 ) {
-    SurfaceButton(touchDown = onDown, touchUp = onUp, modifier = modifier, shape = shape) {
+    SurfaceButton(
+        touchDown = onDown,
+        touchUp = onUp,
+        modifier = modifier,
+        shape = shape,
+        containerColor = containerColor
+    ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text = label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -319,6 +362,43 @@ private fun AirButton(
                     text = hint,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceAirButton(
+    isVoiceActive: Boolean,
+    isWifiPaired: Boolean,
+    onDown: () -> Unit,
+    onUp: () -> Unit,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier
+) {
+    SurfaceButton(
+        touchDown = onDown,
+        touchUp = onUp,
+        modifier = modifier,
+        shape = shape,
+        containerColor = if (isVoiceActive) MaterialTheme.colorScheme.primaryContainer else null
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = if (isVoiceActive) AppIcons.Mic else AppIcons.MicNone,
+                    contentDescription = stringResource(R.string.alexa_voice),
+                    modifier = Modifier.size(28.dp),
+                    tint = if (isVoiceActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = if (isVoiceActive) stringResource(R.string.alexa_tap_to_stop)
+                    else if (isWifiPaired) stringResource(R.string.alexa_hold_or_tap)
+                    else "Wi-Fi",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isVoiceActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }

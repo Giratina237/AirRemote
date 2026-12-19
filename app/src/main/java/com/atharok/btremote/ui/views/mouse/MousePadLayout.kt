@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.atharok.btremote.R
 import com.atharok.btremote.common.utils.AppIcons
 import com.atharok.btremote.common.utils.Ref
+import com.atharok.btremote.domain.entities.firetv.FireTvVoiceState
 import com.atharok.btremote.domain.entities.remoteInput.MouseAction
 import com.atharok.btremote.ui.components.customButtons.EmptySurfaceButton
 import com.atharok.btremote.ui.components.customButtons.IconHoldButton
@@ -37,6 +38,10 @@ fun MousePadLayout(
     sendMouseOrientation: ((Float, Float, Long, Float) -> Unit)? = null,
     recenterAirPointer: (Boolean) -> Unit = {},
     sendRemoteKey: (ByteArray) -> Unit = {},
+    voiceState: FireTvVoiceState = FireTvVoiceState.Idle,
+    isFireTvWifiPaired: Boolean = false,
+    onVoiceStart: () -> Boolean = { false },
+    onVoiceStop: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val mouseAction: Ref<MouseAction> = remember { Ref(MouseAction.NONE) }
@@ -59,6 +64,10 @@ fun MousePadLayout(
             setScrollMode = setMouseScrollMode,
             recenter = { recenterAirPointer(true) },
             sendRemoteKey = sendRemoteKey,
+            voiceState = voiceState,
+            isFireTvWifiPaired = isFireTvWifiPaired,
+            onVoiceStart = onVoiceStart,
+            onVoiceStop = onVoiceStop,
             modifier = modifier
         )
         return
