@@ -2,8 +2,12 @@ name: Build
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -30,3 +34,19 @@ jobs:
         with:
           name: airremote-debug-apk
           path: app/build/outputs/apk/default/debug/app-default-debug.apk
+
+      - name: Publish rolling debug release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest-debug >/dev/null 2>&1; then
+            gh release upload latest-debug app/build/outputs/apk/default/debug/app-default-debug.apk --clobber
+            gh release edit latest-debug --notes "Latest debug build from \`${GITHUB_SHA::7}\`"
+          else
+            gh release create latest-debug app/build/outputs/apk/default/debug/app-default-debug.apk \
+              --prerelease \
+              --target "$GITHUB_SHA" \
+              --title "Latest Debug Build" \
+              --notes "Latest debug build from \`${GITHUB_SHA::7}\`"
+          fi
