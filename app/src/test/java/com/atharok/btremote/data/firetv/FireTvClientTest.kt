@@ -1,6 +1,10 @@
 package com.atharok.btremote.data.firetv
 
+import com.atharok.btremote.domain.entities.firetv.DEFAULT_FIRE_TV_API_KEY
+import com.atharok.btremote.domain.entities.firetv.DEFAULT_FIRE_TV_PORT
 import com.atharok.btremote.domain.entities.firetv.FireTvDeviceConfig
+import com.atharok.btremote.domain.entities.firetv.decodeFireTvConfigs
+import com.atharok.btremote.domain.entities.firetv.encodeFireTvConfigs
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Response
@@ -242,5 +246,36 @@ class FireTvClientTest {
             dialServer.shutdown()
             restServer.shutdown()
         }
+    }
+
+    @Test
+    fun fireTvConfigs_encodeDecodeRoundTrip() {
+        val configs = mapOf(
+            "AA:BB:CC:DD:EE:FF" to FireTvDeviceConfig(
+                host = "192.168.0.2",
+                port = 8443,
+                clientToken = "tok_secret_123",
+                apiKey = "custom_key"
+            )
+        )
+        val encoded = encodeFireTvConfigs(configs)
+        assertEquals(configs, decodeFireTvConfigs(encoded))
+
+        assertEquals(emptyMap<String, FireTvDeviceConfig>(), decodeFireTvConfigs(null))
+        assertEquals(emptyMap<String, FireTvDeviceConfig>(), decodeFireTvConfigs("   "))
+        assertEquals(emptyMap<String, FireTvDeviceConfig>(), decodeFireTvConfigs("not json"))
+
+        val partial = decodeFireTvConfigs("""{"dev1":{"host":"192.168.0.5","clientToken":"tok_abc"}}""")
+        assertEquals(
+            mapOf(
+                "dev1" to FireTvDeviceConfig(
+                    host = "192.168.0.5",
+                    port = DEFAULT_FIRE_TV_PORT,
+                    clientToken = "tok_abc",
+                    apiKey = DEFAULT_FIRE_TV_API_KEY
+                )
+            ),
+            partial
+        )
     }
 }

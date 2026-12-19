@@ -26,6 +26,8 @@ import com.atharok.btremote.common.utils.USE_MOUSE_NAVIGATION_BY_DEFAULT
 import com.atharok.btremote.common.utils.isDynamicColorsAvailable
 import com.atharok.btremote.domain.entities.RemoteNavigationEntity
 import com.atharok.btremote.domain.entities.firetv.FireTvDeviceConfig
+import com.atharok.btremote.domain.entities.firetv.decodeFireTvConfigs
+import com.atharok.btremote.domain.entities.firetv.encodeFireTvConfigs
 import com.atharok.btremote.domain.entities.remoteInput.VolumePhysicalButtonAction
 import com.atharok.btremote.domain.entities.remoteInput.keyboard.KeyboardLanguage
 import com.atharok.btremote.domain.entities.settings.AppearanceSettings
@@ -343,33 +345,23 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.data
             .catchException()
             .map { preferences ->
-                val jsonString = preferences[fireTvWifiConfigsKey]
-                if (jsonString.isNullOrBlank()) {
-                    emptyMap()
-                } else {
-                    runCatching { Json.decodeFromString<Map<String, FireTvDeviceConfig>>(jsonString) }
-                        .getOrDefault(emptyMap())
-                }
+                decodeFireTvConfigs(preferences[fireTvWifiConfigsKey])
             }
     }
 
     suspend fun saveFireTvConfig(deviceKey: String, config: FireTvDeviceConfig) {
         context.dataStore.edit { preferences ->
-            val current = preferences[fireTvWifiConfigsKey]?.let { json ->
-                runCatching { Json.decodeFromString<Map<String, FireTvDeviceConfig>>(json) }.getOrNull()
-            }.orEmpty()
+            val current = decodeFireTvConfigs(preferences[fireTvWifiConfigsKey])
             val updated = current.toMutableMap().apply { put(deviceKey, config) }
-            preferences[fireTvWifiConfigsKey] = Json.encodeToString(updated)
+            preferences[fireTvWifiConfigsKey] = encodeFireTvConfigs(updated)
         }
     }
 
     suspend fun removeFireTvConfig(deviceKey: String) {
         context.dataStore.edit { preferences ->
-            val current = preferences[fireTvWifiConfigsKey]?.let { json ->
-                runCatching { Json.decodeFromString<Map<String, FireTvDeviceConfig>>(json) }.getOrNull()
-            }.orEmpty()
+            val current = decodeFireTvConfigs(preferences[fireTvWifiConfigsKey])
             val updated = current.toMutableMap().apply { remove(deviceKey) }
-            preferences[fireTvWifiConfigsKey] = Json.encodeToString(updated)
+            preferences[fireTvWifiConfigsKey] = encodeFireTvConfigs(updated)
         }
     }
 }
