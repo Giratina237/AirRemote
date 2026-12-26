@@ -177,6 +177,40 @@ class FireTvClient(
         return token
     }
 
+    suspend fun verifyToken(
+        host: String,
+        port: Int,
+        apiKey: String,
+        clientToken: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (clientToken.isBlank()) return@withContext false
+        val statusRequest = Request.Builder()
+            .url("${baseUrl(host, port)}/v1/FireTV/status")
+            .addHeader("x-api-key", apiKey)
+            .addHeader("x-client-token", clientToken)
+            .get()
+            .build()
+        fun probeOnce(): Boolean? {
+            return httpClient.newCall(statusRequest).execute().use { response ->
+                when {
+                    response.isSuccessful -> true
+                    response.code == 401 || response.code == 403 -> false
+                    else -> null
+                }
+            }
+        }
+        try {
+            probeOnce() ?: false
+        } catch (_: IOException) {
+            try {
+                wakeUp(host, port, apiKey, clientToken, pollAttempts = 4, settleMs = WAKE_UP_SETTLE_MS)
+                probeOnce() ?: false
+            } catch (_: IOException) {
+                false
+            }
+        }
+    }
+
     suspend fun voiceCommand(
         host: String,
         port: Int,

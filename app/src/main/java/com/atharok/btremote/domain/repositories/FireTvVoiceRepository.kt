@@ -11,6 +11,8 @@ interface FireTvVoiceRepository {
 
     suspend fun verifyPairingPin(host: String, port: Int, apiKey: String, pin: String): String
 
+    suspend fun verifyToken(host: String, port: Int, apiKey: String, clientToken: String): Boolean
+
     suspend fun streamVoiceSession(
         config: FireTvDeviceConfig,
         onListeningStarted: () -> Unit,

@@ -145,7 +145,7 @@ fun RemoteScreen(
     ) { granted ->
         if (granted) {
             if (startVoiceAfterPermission && fireTvConfig?.isPaired == true) {
-                remoteViewModel.startVoiceSession(fireTvConfig)
+                remoteViewModel.startVoiceSession(fireTvDeviceKey, fireTvConfig)
             }
         } else {
             Toast.makeText(
@@ -172,7 +172,7 @@ fun RemoteScreen(
             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             return false
         }
-        remoteViewModel.startVoiceSession(config)
+        remoteViewModel.startVoiceSession(fireTvDeviceKey, config)
         return true
     }
 

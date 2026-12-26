@@ -249,6 +249,43 @@ class FireTvClientTest {
     }
 
     @Test
+    fun verifyToken_returnsTrueOn200AndFalseOn403() = runBlocking {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(403).setBody("{}"))
+        server.start()
+        try {
+            val client = FireTvClient(httpClient = OkHttpClient(), useTls = false)
+            assertTrue(
+                client.verifyToken(
+                    host = server.hostName,
+                    port = server.port,
+                    apiKey = "0987654321",
+                    clientToken = "tok_good"
+                )
+            )
+            assertTrue(
+                !client.verifyToken(
+                    host = server.hostName,
+                    port = server.port,
+                    apiKey = "0987654321",
+                    clientToken = "tok_bad"
+                )
+            )
+            assertTrue(
+                !client.verifyToken(
+                    host = server.hostName,
+                    port = server.port,
+                    apiKey = "0987654321",
+                    clientToken = ""
+                )
+            )
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
     fun fireTvConfigs_encodeDecodeRoundTrip() {
         val configs = mapOf(
             "AA:BB:CC:DD:EE:FF" to FireTvDeviceConfig(

@@ -232,13 +232,14 @@ class RemoteViewModel(
         _pairingState.value = FireTvPairingState.Idle
     }
 
-    fun startVoiceSession(config: FireTvDeviceConfig) {
+    fun startVoiceSession(deviceKey: String, config: FireTvDeviceConfig) {
         if (voiceJob?.isActive == true) return
         if (!config.isPaired) return
         _voiceState.value = FireTvVoiceState.Connecting
         voiceJob = viewModelScope.launch {
             try {
                 fireTvVoiceUseCase.streamVoiceSession(
+                    deviceKey = deviceKey,
                     config = config,
                     onListeningStarted = { _voiceState.value = FireTvVoiceState.Listening },
                     onFinishing = { _voiceState.value = FireTvVoiceState.Finishing }

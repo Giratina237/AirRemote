@@ -41,6 +41,20 @@ class FireTvVoiceRepositoryImpl(
         )
     }
 
+    override suspend fun verifyToken(
+        host: String,
+        port: Int,
+        apiKey: String,
+        clientToken: String
+    ): Boolean {
+        return client.verifyToken(
+            host = host,
+            port = port,
+            apiKey = apiKey,
+            clientToken = clientToken
+        )
+    }
+
     override suspend fun streamVoiceSession(
         config: FireTvDeviceConfig,
         onListeningStarted: () -> Unit,
